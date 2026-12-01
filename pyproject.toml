@@ -4,7 +4,7 @@ version = "0.11"
 description = "Build a search index across content from multiple SQLite database tables and run faceted searches against it using Datasette"
 readme = "README.md"
 authors = [{name = "Simon Willison"}]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [
     "datasette>=0.50.2",
