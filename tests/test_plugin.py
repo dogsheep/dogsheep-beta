@@ -188,9 +188,17 @@ async def test_search_order(ds, sort, expected):
             '<input type="hidden" name="sort" value="{}">'.format(sort_label)
             in response.text
         )
-    for sort_order in ("relevance", "newest", "oldest"):
+    sort_links = {a.text: a["href"] for a in soup.select("a") if a.text in SORTS}
+    for sort_order in SORTS:
         if sort_order != sort_label:
             assert ">{}</a>".format(sort_order) in response.text
+            expected_href = "/-/beta?q=email"
+            if sort_order != "relevance":
+                expected_href += "&sort=" + sort_order
+            assert sort_links[sort_order] == expected_href
+
+
+SORTS = ("relevance", "newest", "oldest")
 
 
 ALL_EXPECTED = [
@@ -235,7 +243,10 @@ async def test_fixture(ds):
     client = ds.client
     response = await client.get("/-/databases.json")
     assert 200 == response.status_code
-    assert {d["name"] for d in response.json()} == {"beta", "emails", "github"}
+    data = response.json()
+    # Datasette 1.0 wraps the list in {"ok": true, "databases": [...]}
+    databases = data["databases"] if isinstance(data, dict) else data
+    assert {d["name"] for d in databases} == {"beta", "emails", "github"}
 
 
 @pytest.mark.asyncio

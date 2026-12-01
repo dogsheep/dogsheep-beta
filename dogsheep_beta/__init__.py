@@ -1,7 +1,7 @@
 from datasette import hookimpl
 from dogsheep_beta.utils import parse_metadata
 import html
-import urllib
+import urllib.parse
 from jinja2 import Template
 import json
 
@@ -52,9 +52,24 @@ class InnerResponseError(Exception):
     pass
 
 
+def _path_with_sort(request, sort):
+    # Implemented here because Datasette 1.0a44 removed the
+    # path_with_replaced_args / path_with_removed_args helpers
+    pairs = [
+        (key, value)
+        for key, value in urllib.parse.parse_qsl(
+            request.query_string, keep_blank_values=True
+        )
+        if key != "sort"
+    ]
+    if sort is not None:
+        pairs.append(("sort", sort))
+    query_string = urllib.parse.urlencode(pairs)
+    return request.path + ("?" + query_string if query_string else "")
+
+
 async def beta(request, datasette):
     from datasette.utils.asgi import Response
-    from datasette.utils import path_with_removed_args, path_with_replaced_args
 
     config = datasette.plugin_config("dogsheep-beta") or {}
     database_name = config.get("database") or datasette.get_database().name
@@ -73,9 +88,9 @@ async def beta(request, datasette):
             other_sort_orders.append(
                 {
                     "label": sort_order,
-                    "url": path_with_replaced_args(request, {"sort": sort_order})
-                    if sort_order != "relevance"
-                    else path_with_removed_args(request, {"sort"}),
+                    "url": _path_with_sort(
+                        request, sort_order if sort_order != "relevance" else None
+                    ),
                 }
             )
     results = []
